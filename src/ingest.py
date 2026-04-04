@@ -3,22 +3,30 @@
 Document ingestion pipeline.
 Run from project root: python -m src.ingest
 """
+import glob
 import os
 import sys
-import glob
 from datetime import datetime
 
 # Ensure project root is on path when run directly
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain_openai import OpenAIEmbeddings
-from langchain.schema import Document
-import fitz  # PyMuPDF
 import docx as Docx
+import fitz  # PyMuPDF
+
+# langchain.schema.Document is deprecated — use langchain_core.documents
+from langchain_core.documents import Document
+from langchain_openai import OpenAIEmbeddings
+
+# langchain.text_splitter is deprecated — use langchain_text_splitters package
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from src.config import (
-    OPENAI_API_KEY, EMBED_MODEL, CHUNK_SIZE, CHUNK_OVERLAP, VECTOR_BACKEND,
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
+    EMBED_MODEL,
+    OPENAI_API_KEY,
+    VECTOR_BACKEND,
 )
 from src.vectorstore import get_vectorstore
 
@@ -31,24 +39,28 @@ def extract_date_from_filename(filename: str) -> str:
         return datetime.now().isoformat()
 
 
-def load_file(path: str) -> tuple:
-    """Load text + metadata from PDF, DOCX, or TXT.
-
-    Returns (text, metadata) or (None, None) if unsupported/empty.
+def load_file(path: str) -> tuple[str | None, dict | None]:
+    """
+    Load text + metadata from PDF, DOCX, or TXT.
+    Returns (text, metadata) or (None, None) if unsupported or empty.
     """
     ext = os.path.splitext(path)[1].lower()
     fname = os.path.basename(path)
-
     text = None
+
     if ext == ".txt":
-        text = open(path, encoding="utf-8").read()
+        # Use context manager — avoids unclosed file handle
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+
     elif ext == ".pdf":
-        pdf = fitz.open(path)
-        text = " ".join(page.get_text() for page in pdf)
-        pdf.close()
+        with fitz.open(path) as pdf:
+            text = " ".join(page.get_text() for page in pdf)
+
     elif ext == ".docx":
         d = Docx.Document(path)
         text = " ".join(p.text for p in d.paragraphs if p.text.strip())
+
     else:
         print(f"  Skipping unsupported file type: {fname}")
         return None, None
@@ -67,17 +79,19 @@ def load_file(path: str) -> tuple:
     return text, metadata
 
 
-def main():
-    print(f"Backend: {VECTOR_BACKEND}")
-    print(f"Embed model: {EMBED_MODEL}")
+def main() -> None:
+    print(f"Backend:    {VECTOR_BACKEND}")
+    print(f"Embed model:{EMBED_MODEL}")
     print(f"Chunk size: {CHUNK_SIZE} / overlap: {CHUNK_OVERLAP}")
     print()
 
     embeddings = OpenAIEmbeddings(model=EMBED_MODEL, api_key=OPENAI_API_KEY)
+
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
     )
+
     vectorstore = get_vectorstore(embeddings)
 
     seed_dir = os.path.join("data", "seed")
@@ -93,7 +107,7 @@ def main():
 
     print(f"Found {len(all_paths)} files to ingest...\n")
 
-    docs_to_add = []
+    docs_to_add: list[Document] = []
     for path in sorted(all_paths):
         text, meta = load_file(path)
         if not text:
