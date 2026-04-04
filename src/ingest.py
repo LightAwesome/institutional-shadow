@@ -13,21 +13,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import docx as Docx
 import fitz  # PyMuPDF
-
 # langchain.schema.Document is deprecated — use langchain_core.documents
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
-
 # langchain.text_splitter is deprecated — use langchain_text_splitters package
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from src.config import (
-    CHUNK_OVERLAP,
-    CHUNK_SIZE,
-    EMBED_MODEL,
-    OPENAI_API_KEY,
-    VECTOR_BACKEND,
-)
+from src.config import (CHUNK_OVERLAP, CHUNK_SIZE, EMBED_MODEL, OPENAI_API_KEY,
+                        VECTOR_BACKEND)
 from src.vectorstore import get_vectorstore
 
 
