@@ -1,4 +1,4 @@
-# app.py — Institutional Shadow: Enhanced Demo UI
+# app.py — Institutional Shadow: Enhanced Demo UIapp
 # Run: streamlit run app.py
 """
 Features:
@@ -12,6 +12,7 @@ import streamlit as st
 from src.query import (build_chain, generate_onboarding_guide,
                        get_knowledge_stats, ingest_uploaded_file,
                        reset_vectorstore, run_query)
+from src.scrubber import has_pii, redact_text
 
 # ===================================================================
 # Page Config
@@ -48,7 +49,16 @@ def render_citations(citations: list, stale_warning: bool):
             }.get(c["doc_type"], "📄")
 
             st.markdown(f"{doc_icon} **{c['source']}** · {c['date']} · {badge}")
-            st.caption(c["excerpt"])
+
+            excerpt = c["excerpt"]
+            pii_detected = has_pii(excerpt)
+            if privacy_mode and pii_detected:
+                excerpt = redact_text(excerpt)
+            if pii_detected:
+                st.caption(f"🔒 PII detected | {excerpt}")
+            else:
+                st.caption(excerpt)
+
             st.divider()
 
 
@@ -71,6 +81,7 @@ with st.sidebar:
             "**Ask Sarah** channels the former coordinator's voice."
         ),
     )
+    privacy_mode = st.toggle("🔒 Privacy Mode", value=False, help="Redact personal names in source citations")
 
     st.divider()
 
