@@ -7,8 +7,8 @@ Pre-flight checklist:
   3. ChromaDB can create/query a test collection
   4. (Optional) HANA Cloud connection works
 """
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -60,7 +60,9 @@ def main():
     from src.config import OPENAI_API_KEY, VECTOR_BACKEND
 
     if not OPENAI_API_KEY:
-        print(f"  {FAIL} OPENAI_API_KEY: not set. Copy .env.example to .env and fill it in.")
+        print(
+            f"  {FAIL} OPENAI_API_KEY: not set. Copy .env.example to .env and fill it in."
+        )
         all_ok = False
     else:
         print(f"  {PASS} OPENAI_API_KEY: {OPENAI_API_KEY[:8]}...")
@@ -91,6 +93,7 @@ def main():
     seed_dir = os.path.join("data", "seed")
     if os.path.exists(seed_dir):
         import glob
+
         files = glob.glob(os.path.join(seed_dir, "**", "*.txt"), recursive=True)
         if files:
             print(f"  {PASS} Found {len(files)} seed documents")
@@ -114,6 +117,7 @@ def main():
 
 def _test_openai():
     from langchain_openai import OpenAIEmbeddings
+
     from src.config import EMBED_MODEL, OPENAI_API_KEY
 
     emb = OpenAIEmbeddings(model=EMBED_MODEL, api_key=OPENAI_API_KEY)
@@ -134,7 +138,8 @@ def _test_chroma():
 
 def _test_hana():
     from hdbcli import dbapi
-    from src.config import HANA_HOST, HANA_PORT, HANA_USER, HANA_PASS
+
+    from src.config import HANA_HOST, HANA_PASS, HANA_PORT, HANA_USER
 
     conn = dbapi.connect(
         address=HANA_HOST,
@@ -152,12 +157,14 @@ def _test_hana():
     assert row[0] == "HANA_OK", f"Unexpected result: {row}"
 
     # Test REAL_VECTOR support
-    cursor.execute("""
+    cursor.execute(
+        """
         SELECT COSINE_SIMILARITY(
             TO_REAL_VECTOR('[1.0, 0.0, 0.0]'),
             TO_REAL_VECTOR('[1.0, 0.0, 0.0]')
         ) FROM DUMMY
-    """)
+    """
+    )
     sim = cursor.fetchone()[0]
     cursor.close()
     conn.close()
