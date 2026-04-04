@@ -1,6 +1,6 @@
 # src/query.py
 """
-RAG query engine.
+RAG query engine — LangChain v1.0+ compatible (pure LCEL, no langchain.chains).
 - Two persona modes: factual and mentor (Sarah)
 - Citation extraction with knowledge-decay detection
 - Optional response caching for demo reliability
@@ -9,20 +9,25 @@ import json
 import os
 from datetime import datetime, timedelta
 
-from langchain_openai import OpenAIEmbeddings, ChatOpenAI
-from langchain.chains import RetrievalQA
-from langchain.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import Runnable, RunnableLambda
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from src.config import (
-    OPENAI_API_KEY, EMBED_MODEL, LLM_MODEL, LLM_TEMPERATURE,
-    TOP_K_CHUNKS, DECAY_MONTHS,
-    FACTUAL_PROMPT, MENTOR_PROMPT,
+    DECAY_MONTHS,
+    EMBED_MODEL,
+    FACTUAL_PROMPT,
+    LLM_MODEL,
+    LLM_TEMPERATURE,
+    MENTOR_PROMPT,
+    OPENAI_API_KEY,
+    TOP_K_CHUNKS,
 )
 from src.vectorstore import get_vectorstore
 
-
 # ---------------------------------------------------------------------------
-# Response cache — stores golden demo responses so live demo is instant
+# Response cache
 # ---------------------------------------------------------------------------
 CACHE_PATH = "demo_cache.json"
 
@@ -34,24 +39,34 @@ def _load_cache() -> dict:
     return {}
 
 
-def _save_cache(cache: dict):
+def _save_cache(cache: dict) -> None:
     with open(CACHE_PATH, "w") as f:
         json.dump(cache, f, indent=2, ensure_ascii=False)
 
 
 def _cache_key(question: str, persona: str) -> str:
-    """Deterministic key: normalised question + persona name."""
     return f"{persona}::{question.strip().lower()}"
 
 
 # ---------------------------------------------------------------------------
-# Chain construction
+# Document formatting
 # ---------------------------------------------------------------------------
-def build_chain(persona: str = "factual"):
-    """Build a RetrievalQA chain for the given persona.
+def _format_docs(docs: list) -> str:
+    """Join retrieved chunks with a clear separator for the LLM context."""
+    return "\n\n---\n\n".join(doc.page_content for doc in docs)
 
-    Args:
-        persona: "factual" or "mentor"
+
+# ---------------------------------------------------------------------------
+# Chain construction — pure LCEL, no langchain.chains import needed
+# ---------------------------------------------------------------------------
+def build_chain(persona: str = "factual") -> Runnable:
+    """
+    Build the RAG chain using pure LCEL (LangChain v1.0+ compatible).
+
+    Returns a Runnable that accepts {"input": question_string} and returns:
+        {"answer": str, "context": list[Document]}
+
+    No dependency on langchain.chains, langchain_classic, or RetrievalQA.
     """
     embeddings = OpenAIEmbeddings(model=EMBED_MODEL, api_key=OPENAI_API_KEY)
     llm = ChatOpenAI(
@@ -62,39 +77,47 @@ def build_chain(persona: str = "factual"):
     vectorstore = get_vectorstore(embeddings)
     retriever = vectorstore.as_retriever(search_kwargs={"k": TOP_K_CHUNKS})
 
-    template = MENTOR_PROMPT if persona == "mentor" else FACTUAL_PROMPT
-    prompt = PromptTemplate(
-        input_variables=["context", "question"],
-        template=template,
+    # FACTUAL_PROMPT / MENTOR_PROMPT must contain {context} placeholder.
+    # The human turn provides {input} — these are the only two variables.
+    system_template = MENTOR_PROMPT if persona == "mentor" else FACTUAL_PROMPT
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", system_template),
+            ("human", "{input}"),
+        ]
     )
 
-    return RetrievalQA.from_chain_type(
-        llm=llm,
-        chain_type="stuff",
-        retriever=retriever,
-        return_source_documents=True,
-        chain_type_kwargs={"prompt": prompt},
-    )
+    answer_chain = prompt | llm | StrOutputParser()
+
+    def _run(inputs: dict) -> dict:
+        question = inputs["input"]
+        docs = retriever.invoke(question)
+        answer = answer_chain.invoke(
+            {
+                "context": _format_docs(docs),
+                "input": question,
+            }
+        )
+        return {"answer": answer, "context": docs}
+
+    return RunnableLambda(_run)
 
 
 # ---------------------------------------------------------------------------
 # Citation & staleness helpers
 # ---------------------------------------------------------------------------
 def _is_stale(doc_date_str: str) -> bool:
-    """Return True if document is older than DECAY_MONTHS."""
     try:
         doc_date = datetime.fromisoformat(doc_date_str)
-        cutoff = timedelta(days=DECAY_MONTHS * 30)
-        return (datetime.now() - doc_date) > cutoff
+        return (datetime.now() - doc_date) > timedelta(days=DECAY_MONTHS * 30)
     except Exception:
         return False
 
 
-def _extract_citations(source_docs: list) -> tuple:
-    """Extract deduplicated citations and stale flag from source documents."""
-    citations = []
+def _extract_citations(source_docs: list) -> tuple[list, bool]:
+    citations: list[dict] = []
     any_stale = False
-    seen = set()
+    seen: set[str] = set()
 
     for doc in source_docs:
         meta = doc.metadata
@@ -107,13 +130,15 @@ def _extract_citations(source_docs: list) -> tuple:
         if stale:
             any_stale = True
 
-        citations.append({
-            "source": src,
-            "date": meta.get("doc_date", "Unknown")[:10],
-            "doc_type": meta.get("doc_type", "document"),
-            "excerpt": doc.page_content[:200].strip() + "...",
-            "is_stale": stale,
-        })
+        citations.append(
+            {
+                "source": src,
+                "date": meta.get("doc_date", "Unknown")[:10],
+                "doc_type": meta.get("doc_type", "document"),
+                "excerpt": doc.page_content[:200].strip() + "...",
+                "is_stale": stale,
+            }
+        )
 
     return citations, any_stale
 
@@ -123,31 +148,30 @@ def _extract_citations(source_docs: list) -> tuple:
 # ---------------------------------------------------------------------------
 def run_query(
     question: str,
-    chain,
+    chain: Runnable,
     persona: str = "factual",
     use_cache: bool = True,
 ) -> dict:
-    """Execute a RAG query and return structured response.
+    """
+    Execute a RAG query and return a structured response.
 
     Returns:
         {
-            "answer": str,
-            "citations": [{"source", "date", "doc_type", "excerpt", "is_stale"}],
+            "answer":        str,
+            "citations":     [{"source", "date", "doc_type", "excerpt", "is_stale"}],
             "stale_warning": bool,
         }
     """
-    # --- Check cache ---
     key = _cache_key(question, persona)
     if use_cache:
         cache = _load_cache()
         if key in cache:
             return cache[key]
 
-    # --- Run RAG chain ---
-    result = chain.invoke({"query": question})
-
-    answer = result.get("result", "")
-    source_docs = result.get("source_documents", [])
+    # Chain expects {"input": str}, returns {"answer": str, "context": [Document]}
+    result = chain.invoke({"input": question})
+    answer = result.get("answer", "")
+    source_docs = result.get("context", [])
     citations, any_stale = _extract_citations(source_docs)
 
     response = {
@@ -156,7 +180,6 @@ def run_query(
         "stale_warning": any_stale,
     }
 
-    # --- Save to cache ---
     if use_cache:
         cache = _load_cache()
         cache[key] = response
