@@ -9,14 +9,9 @@ Features:
 """
 import streamlit as st
 
-from src.query import (
-    build_chain,
-    generate_onboarding_guide,
-    get_knowledge_stats,
-    ingest_uploaded_file,
-    reset_vectorstore,
-    run_query,
-)
+from src.query import (build_chain, generate_onboarding_guide,
+                       get_knowledge_stats, ingest_uploaded_file,
+                       reset_vectorstore, run_query)
 
 # ===================================================================
 # Page Config
@@ -106,6 +101,7 @@ with st.sidebar:
     st.markdown("**Hastings Community Kitchen**")
     st.markdown("Est. 2018 · East Vancouver")
     st.markdown("Serves ~400 families/week")
+    st.markdown("🌐 *Responds in any language*")
     st.divider()
     st.caption("Built for SAP Hackathon 2026")
     st.caption("Powered by SAP HANA Cloud Vector Engine")

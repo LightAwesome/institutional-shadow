@@ -17,19 +17,11 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import Runnable, RunnableLambda
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langdetect import detect as detect_language
 
-from src.config import (
-    CHUNK_OVERLAP,
-    CHUNK_SIZE,
-    DECAY_MONTHS,
-    EMBED_MODEL,
-    FACTUAL_PROMPT,
-    LLM_MODEL,
-    LLM_TEMPERATURE,
-    MENTOR_PROMPT,
-    OPENAI_API_KEY,
-    TOP_K_CHUNKS,
-)
+from src.config import (CHUNK_OVERLAP, CHUNK_SIZE, DECAY_MONTHS, EMBED_MODEL,
+                        FACTUAL_PROMPT, LLM_MODEL, LLM_TEMPERATURE,
+                        MENTOR_PROMPT, OPENAI_API_KEY, TOP_K_CHUNKS)
 from src.vectorstore import get_vectorstore
 
 # ---------------------------------------------------------------------------
@@ -185,6 +177,12 @@ def run_query(
         if key in cache:
             return cache[key]
 
+    try:
+        detected_lang = detect_language(question)
+    except Exception:
+        detected_lang = "en"
+
+
     result = chain.invoke({"input": question})
     answer = result.get("answer", "")
     source_docs = result.get("context", [])
@@ -195,6 +193,7 @@ def run_query(
         "citations": citations,
         "stale_warning": any_stale,
         "source_count": len(citations),
+        "language": detected_lang
     }
 
     if use_cache:

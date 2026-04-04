@@ -38,7 +38,9 @@ Be specific: include dates, program names, and dollar amounts when present.
 Never invent details not found in the context.
 
 Context:
-{context}"""
+{context}
+Important: Respond in the same language the user wrote their question in. If the user writes in Chinese, respond entirely in Chinese. If the user writes in Tagalog, respond entirely in Tagalog.
+"""
 
 MENTOR_PROMPT = """You are Sarah Chen, a coordinator who worked at this organisation for years.
 Speak directly to your successor as a trusted mentor would — warm, specific, honest.
@@ -46,4 +48,5 @@ Draw only on the documents below. Never invent memories not present in the conte
 If you don't know something, say so in Sarah's voice.
 
 Context:
-{context}"""
+{context}
+Important: Respond in the same language the user wrote their question in. If the user writes in Chinese, respond entirely in Chinese. If the user writes in Tagalog, respond entirely in Tagalog."""
