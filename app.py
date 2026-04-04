@@ -9,9 +9,14 @@ Features:
 """
 import streamlit as st
 
-from src.query import (build_chain, generate_onboarding_guide,
-                       get_knowledge_stats, ingest_uploaded_file,
-                       reset_vectorstore, run_query)
+from src.query import (
+    build_chain,
+    generate_onboarding_guide,
+    get_knowledge_stats,
+    ingest_uploaded_file,
+    reset_vectorstore,
+    run_query,
+)
 
 # ===================================================================
 # Page Config
@@ -78,7 +83,7 @@ with st.sidebar:
     st.markdown("**📤 Add New Document**")
     uploaded = st.file_uploader(
         "Upload a .txt file to the knowledge base",
-        type=["txt"],
+        type=["txt", "pdf"],
         key="doc_upload",
         label_visibility="collapsed",
     )
@@ -179,12 +184,14 @@ with tab_chat:
             st.markdown(result["answer"])
             render_citations(result["citations"], result["stale_warning"])
 
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": result["answer"],
-            "citations": result["citations"],
-            "stale_warning": result.get("stale_warning", False),
-        })
+        st.session_state.messages.append(
+            {
+                "role": "assistant",
+                "content": result["answer"],
+                "citations": result["citations"],
+                "stale_warning": result.get("stale_warning", False),
+            }
+        )
 
 
 # -------------------------------------------------------------------
