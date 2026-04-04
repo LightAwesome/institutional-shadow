@@ -1,0 +1,24 @@
+# requirements.txt — Institutional Shadow
+# Install: pip install -r requirements.txt
+
+# Core LLM + RAG
+langchain>=0.2.16
+langchain-openai>=0.1.23
+langchain-chroma>=1.0.0
+langchain-core>=0.2.0
+
+# Vector stores
+chromadb>=0.5.5
+langchain-hana>=1.0.2
+hdbcli>=2.21.28
+
+# Document parsing
+pymupdf>=1.24.9
+python-docx>=1.1.2
+
+# UI
+streamlit>=1.37.0
+
+# Utilities
+python-dotenv>=1.0.1
+pydantic>=2.8.0

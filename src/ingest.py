@@ -1,0 +1,115 @@
+# src/ingest.py
+"""
+Document ingestion pipeline.
+Run from project root: python -m src.ingest
+"""
+import os
+import sys
+import glob
+from datetime import datetime
+
+# Ensure project root is on path when run directly
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_openai import OpenAIEmbeddings
+from langchain.schema import Document
+import fitz  # PyMuPDF
+import docx as Docx
+
+from src.config import (
+    OPENAI_API_KEY, EMBED_MODEL, CHUNK_SIZE, CHUNK_OVERLAP, VECTOR_BACKEND,
+)
+from src.vectorstore import get_vectorstore
+
+
+def extract_date_from_filename(filename: str) -> str:
+    """Extract YYYY-MM-DD from filename prefix. Falls back to today."""
+    try:
+        return datetime.strptime(filename[:10], "%Y-%m-%d").isoformat()
+    except (ValueError, IndexError):
+        return datetime.now().isoformat()
+
+
+def load_file(path: str) -> tuple:
+    """Load text + metadata from PDF, DOCX, or TXT.
+
+    Returns (text, metadata) or (None, None) if unsupported/empty.
+    """
+    ext = os.path.splitext(path)[1].lower()
+    fname = os.path.basename(path)
+
+    text = None
+    if ext == ".txt":
+        text = open(path, encoding="utf-8").read()
+    elif ext == ".pdf":
+        pdf = fitz.open(path)
+        text = " ".join(page.get_text() for page in pdf)
+        pdf.close()
+    elif ext == ".docx":
+        d = Docx.Document(path)
+        text = " ".join(p.text for p in d.paragraphs if p.text.strip())
+    else:
+        print(f"  Skipping unsupported file type: {fname}")
+        return None, None
+
+    if not text or not text.strip():
+        print(f"  Skipping empty file: {fname}")
+        return None, None
+
+    metadata = {
+        "source": fname,
+        "path": path,
+        "doc_date": extract_date_from_filename(fname),
+        "ingested_at": datetime.now().isoformat(),
+        "doc_type": os.path.basename(os.path.dirname(path)),
+    }
+    return text, metadata
+
+
+def main():
+    print(f"Backend: {VECTOR_BACKEND}")
+    print(f"Embed model: {EMBED_MODEL}")
+    print(f"Chunk size: {CHUNK_SIZE} / overlap: {CHUNK_OVERLAP}")
+    print()
+
+    embeddings = OpenAIEmbeddings(model=EMBED_MODEL, api_key=OPENAI_API_KEY)
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+    )
+    vectorstore = get_vectorstore(embeddings)
+
+    seed_dir = os.path.join("data", "seed")
+    if not os.path.exists(seed_dir):
+        print(f"ERROR: Seed directory '{seed_dir}' not found.")
+        print("  Create data/seed/ and add your .txt files first.")
+        sys.exit(1)
+
+    all_paths = glob.glob(os.path.join(seed_dir, "**", "*.*"), recursive=True)
+    if not all_paths:
+        print(f"ERROR: No files found in '{seed_dir}'.")
+        sys.exit(1)
+
+    print(f"Found {len(all_paths)} files to ingest...\n")
+
+    docs_to_add = []
+    for path in sorted(all_paths):
+        text, meta = load_file(path)
+        if not text:
+            continue
+        chunks = splitter.create_documents([text], metadatas=[meta])
+        docs_to_add.extend(chunks)
+        print(f"  ✓ {meta['source']} → {len(chunks)} chunks")
+
+    if not docs_to_add:
+        print("\nERROR: No documents were successfully loaded.")
+        sys.exit(1)
+
+    print(f"\nEmbedding {len(docs_to_add)} chunks into {VECTOR_BACKEND}...")
+    vectorstore.add_documents(docs_to_add)
+    print(f"✓ Done. {len(docs_to_add)} chunks stored.")
+
+
+if __name__ == "__main__":
+    main()
