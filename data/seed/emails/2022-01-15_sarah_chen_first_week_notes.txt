@@ -1,0 +1,16 @@
+From: Sarah Chen
+Date: January 15, 2022
+
+Week 1 notes:
+
+Thursday slot still busiest (~121 clients).
+James’s protocol still driving operations.
+
+Issues:
+- No bin standardization
+- Freezer 2 unreliable
+- No contact list
+
+Volunteers carry the system.
+
+— Sarah
