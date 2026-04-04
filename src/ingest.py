@@ -13,14 +13,22 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import docx as Docx
 import fitz  # PyMuPDF
+import pandas as pd
+
 # langchain.schema.Document is deprecated — use langchain_core.documents
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
+
 # langchain.text_splitter is deprecated — use langchain_text_splitters package
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from src.config import (CHUNK_OVERLAP, CHUNK_SIZE, EMBED_MODEL, OPENAI_API_KEY,
-                        VECTOR_BACKEND)
+from src.config import (
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
+    EMBED_MODEL,
+    OPENAI_API_KEY,
+    VECTOR_BACKEND,
+)
 from src.vectorstore import get_vectorstore
 
 
@@ -53,6 +61,14 @@ def load_file(path: str) -> tuple[str | None, dict | None]:
     elif ext == ".docx":
         d = Docx.Document(path)
         text = " ".join(p.text for p in d.paragraphs if p.text.strip())
+    elif ext in (".csv", ".xlsx"):
+        df = pd.read_csv(path) if ext == ".csv" else pd.read_excel(path)
+        rows = []
+        columns = list(df.columns)
+        for _, row in df.iterrows():
+            parts = [f"{col}: {val}" for col, val in zip(columns, row) if pd.notna(val)]
+            rows.append(" | ".join(parts))
+        text = "\n".join(rows)
 
     else:
         print(f"  Skipping unsupported file type: {fname}")
