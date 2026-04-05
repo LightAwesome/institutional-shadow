@@ -1,0 +1,316 @@
+/* assets/style.css — Institutional Shadow Premium Theme */
+
+/* ============================================================
+   FONTS — DM Serif Display (editorial headers) + DM Sans (body)
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@300;400&display=swap');
+
+/* ============================================================
+   GLOBAL OVERRIDES — targeted, does NOT touch icon fonts
+   ============================================================ */
+html, body {
+    font-family: 'DM Sans', sans-serif !important;
+    letter-spacing: 0.01em;
+}
+
+[data-testid="stMarkdownContainer"],
+[data-testid="stText"],
+[data-testid="stChatMessageContent"],
+[data-testid="stMetricLabel"],
+[data-testid="stWidgetLabel"],
+[data-testid="stRadio"] label,
+[data-testid="stAlert"],
+[data-testid="stExpander"] summary,
+[data-testid="stChatInput"] textarea,
+p, li, td, th, input, textarea, button span {
+    font-family: 'DM Sans', sans-serif !important;
+}
+
+/* Headers — editorial serif */
+h1, h2, h3 {
+    font-family: 'DM Serif Display', serif !important;
+    letter-spacing: -0.02em;
+}
+
+/* Gradient only on sidebar title — not all h1 (would break icons) */
+section[data-testid="stSidebar"] h1 {
+    font-size: 2.2rem !important;
+    background: linear-gradient(135deg, #2dd4bf 0%, #8b5cf6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Code / citations — monospace */
+code, pre, .stCodeBlock {
+    font-family: 'JetBrains Mono', monospace !important;
+}
+
+/* ============================================================
+   PROTECT MATERIAL SYMBOLS — never override icon font
+   ============================================================ */
+.material-symbols-rounded,
+[data-testid="stIconMaterial"],
+[class*="material-symbols"],
+[data-testid="stChatMessageAvatar"] span,
+[data-testid="stExpanderToggleIcon"] {
+    font-family: 'Material Symbols Rounded' !important;
+    -webkit-text-fill-color: initial !important;
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0a0a0f 0%, #0f0f1a 100%) !important;
+    border-right: 1px solid rgba(45, 212, 191, 0.08);
+}
+
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    font-size: 0.88rem;
+    color: #94a3b8;
+}
+
+/* ============================================================
+   BUTTONS — glass morphism with glow
+   ============================================================ */
+button[kind="primary"] {
+    background: linear-gradient(135deg, #2dd4bf 0%, #14b8a6 100%) !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.03em !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 0 20px rgba(45, 212, 191, 0.15) !important;
+}
+
+button[kind="primary"]:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 0 30px rgba(45, 212, 191, 0.3) !important;
+}
+
+button[kind="secondary"], button:not([kind]) {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 10px !important;
+    backdrop-filter: blur(10px) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+button[kind="secondary"]:hover, button:not([kind]):hover {
+    background: rgba(45, 212, 191, 0.06) !important;
+    border-color: rgba(45, 212, 191, 0.2) !important;
+    transform: translateY(-1px) !important;
+}
+
+/* ============================================================
+   CHAT MESSAGES — refined containers
+   ============================================================ */
+[data-testid="stChatMessage"] {
+    background: rgba(255, 255, 255, 0.02) !important;
+    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    border-radius: 12px !important;
+    padding: 1.2rem !important;
+    margin-bottom: 0.8rem !important;
+    animation: fadeSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================
+   TABS — underline style
+   ============================================================ */
+[data-testid="stTabs"] button[data-baseweb="tab"] {
+    font-family: 'DM Sans', sans-serif !important;
+    font-weight: 500 !important;
+    font-size: 0.95rem !important;
+    letter-spacing: 0.02em !important;
+    padding: 0.6rem 1.2rem !important;
+    transition: all 0.3s ease !important;
+}
+
+[data-testid="stTabs"] button[aria-selected="true"] {
+    color: #2dd4bf !important;
+    border-bottom-color: #2dd4bf !important;
+}
+
+/* ============================================================
+   METRICS — glass cards
+   ============================================================ */
+[data-testid="stMetric"] {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    transition: all 0.3s ease;
+}
+
+[data-testid="stMetric"]:hover {
+    border-color: rgba(45, 212, 191, 0.15);
+    background: rgba(45, 212, 191, 0.03);
+}
+
+[data-testid="stMetricLabel"] {
+    font-size: 0.8rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b !important;
+}
+
+[data-testid="stMetricValue"] {
+    font-family: 'DM Serif Display', serif !important;
+    font-size: 2rem !important;
+    color: #e2e8f0 !important;
+}
+
+/* ============================================================
+   EXPANDER — citation cards
+   ============================================================ */
+[data-testid="stExpander"] {
+    background: rgba(255, 255, 255, 0.01) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border-radius: 10px !important;
+    transition: all 0.3s ease !important;
+}
+
+[data-testid="stExpander"]:hover {
+    border-color: rgba(45, 212, 191, 0.12) !important;
+}
+
+/* ============================================================
+   CHAT INPUT — refined
+   ============================================================ */
+[data-testid="stChatInput"] textarea {
+    font-size: 0.95rem !important;
+    border-radius: 12px !important;
+}
+
+/* ============================================================
+   WARNING / INFO BANNERS — softer
+   ============================================================ */
+[data-testid="stAlert"] {
+    border-radius: 10px !important;
+    border: none !important;
+    font-size: 0.88rem !important;
+}
+
+/* ============================================================
+   RADIO BUTTONS — cleaner
+   ============================================================ */
+[data-testid="stRadio"] label {
+    font-weight: 400 !important;
+}
+
+/* ============================================================
+   FILE UPLOADER — glass
+   ============================================================ */
+[data-testid="stFileUploader"] {
+    border-radius: 10px !important;
+}
+
+[data-testid="stFileUploader"] section {
+    border: 1px dashed rgba(255, 255, 255, 0.1) !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.01) !important;
+    transition: all 0.3s ease !important;
+}
+
+[data-testid="stFileUploader"] section:hover {
+    border-color: rgba(45, 212, 191, 0.2) !important;
+    background: rgba(45, 212, 191, 0.02) !important;
+}
+
+/* ============================================================
+   DIVIDERS — subtle
+   ============================================================ */
+hr {
+    border-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fadeSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 5px rgba(45, 212, 191, 0.1); }
+    50% { box-shadow: 0 0 15px rgba(45, 212, 191, 0.2); }
+}
+
+/* Fade in all main content */
+[data-testid="stAppViewBlockContainer"] > div {
+    animation: fadeSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================
+   SCROLLBAR — dark refined
+   ============================================================ */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* ============================================================
+   TOGGLE — accent color
+   ============================================================ */
+[data-testid="stBaseButton-switchOn"] {
+    background-color: #2dd4bf !important;
+}
+
+/* ============================================================
+   FIX: Hide stray keyboard shortcut tooltip in sidebar
+   ============================================================ */
+[data-testid="stSidebar"] [data-testid="InputInstructions"] {
+    display: none !important;
+}
+
+/* ============================================================
+   FIX: Hide duplicate upload label text
+   ============================================================ */
+[data-testid="stFileUploader"] label[data-testid="stWidgetLabel"] {
+    display: none !important;
+}
+
+/* ============================================================
+   FIX: Chat avatars — clean circle with proper icon rendering
+   ============================================================ */
+[data-testid="stChatMessageAvatar"] {
+    background: rgba(45, 212, 191, 0.08) !important;
+    border: 1px solid rgba(45, 212, 191, 0.12) !important;
+    border-radius: 8px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+}
+
+/* Ensure avatar icons use their proper icon font */
+[data-testid="stChatMessageAvatar"] * {
+    font-family: 'Material Symbols Rounded' !important;
+    color: #e2e8f0 !important;
+}

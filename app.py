@@ -1,4 +1,4 @@
-# app.py — Institutional Shadow: Enhanced Demo UI
+# app.py — Institutional Shadow: Enhanced Demo UIapp
 # Run: streamlit run app.py
 
 """
@@ -24,9 +24,11 @@ from src.scrubber import has_pii, redact_text
 st.set_page_config(
     page_title="Institutional Shadow",
     page_icon="🏛️",
-    layout="centered",
+    layout="wide",
 )
 
+with open("assets/style.css") as css:
+    st.markdown(f"<style>{css.read()}</style>", unsafe_allow_html=True)
 
 # ===================================================================
 # Helpers
@@ -265,34 +267,32 @@ active_chain = (
 # ===================================================================
 # Tabs
 # ===================================================================
-tab_chat, tab_onboarding, tab_dashboard = st.tabs(
-    ["💬 Chat", "📋 Onboarding Guide", "📊 Knowledge Health"]
+tab_chat, tab_onboarding, tab_graph, tab_dashboard = st.tabs(
+    ["💬 Chat", "📋 Onboarding Guide", "🕸️ Knowledge Graph", "📊 Knowledge Health"]
 )
-
 
 # -------------------------------------------------------------------
 # TAB 1: Chat
 # -------------------------------------------------------------------
 with tab_chat:
+    # Suggested questions — only when chat is empty
     if not st.session_state.messages:
         st.markdown("### What would you like to know?")
         st.markdown(
             "*Ask anything about Hastings Community Kitchen's history, operations, or contacts.*"
         )
-
         suggested = [
             "How did we handle the 2023 heatwave food shortage?",
             "Who should I contact at Surrey Food Bank?",
             "What lessons did we learn from COVID contactless distribution?",
         ]
-
         cols = st.columns(len(suggested))
         for i, q in enumerate(suggested):
             if cols[i].button(q, key=f"suggest_{i}", use_container_width=True):
                 st.session_state.pending_question = q
                 st.rerun()
 
-    # Render chat history
+    # Render chat history — THIS is the single source of truth for rendering
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
@@ -303,26 +303,39 @@ with tab_chat:
                     privacy_mode,
                 )
 
-    # User typed input
-    typed_input = st.chat_input("Ask about the organization's history...")
-
-    if typed_input:
+    # Chat input
+    if typed_input := st.chat_input("Ask about the organization's history..."):
         st.session_state.pending_question = typed_input
         st.rerun()
 
-    # Handle pending question from either suggestion buttons or chat input
+    # Process pending question — append to history, then rerun
+    # The history loop above handles ALL rendering
     if st.session_state.pending_question:
         question = st.session_state.pending_question
         st.session_state.pending_question = None
 
+        # Add user message
         st.session_state.messages.append({"role": "user", "content": question})
 
-        with st.chat_message("user"):
-            st.markdown(question)
+        # Generate response (no inline rendering — just compute)
+        with st.spinner("Searching institutional memory..."):
+            result = run_query(
+                question=question,
+                chain=active_chain,
+                persona=persona,
+                use_cache=True,
+            )
 
-        run_and_render_query(question, active_chain, persona, privacy_mode)
+        # Add assistant message
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": result["answer"],
+            "citations": result["citations"],
+            "stale_warning": result.get("stale_warning", False),
+        })
 
-
+        # Rerun so the history loop renders everything cleanly
+        st.rerun()
 # -------------------------------------------------------------------
 # TAB 2: Onboarding Guide Generator
 # -------------------------------------------------------------------
@@ -356,7 +369,67 @@ with tab_onboarding:
             file_name="onboarding_guide_hastings_kitchen.md",
             mime="text/markdown",
         )
+# -------------------------------------------------------------------
+# TAB 3: Knowledge Graph
+# -------------------------------------------------------------------
+with tab_graph:
+    st.markdown("### 🕸️ Institutional Knowledge Graph")
+    st.markdown(
+        "Interactive map of how your organization's knowledge connects. "
+        "**Diamonds** are people. **Circles** are documents. "
+        "Red glow = relationship at risk."
+    )
 
+    import streamlit.components.v1 as components
+
+    from src.graph import build_graph_data, render_knowledge_graph_html
+
+    if st.button("🔄 Rebuild Graph", use_container_width=True):
+        st.session_state.pop("graph_data", None)
+
+    if "graph_data" not in st.session_state:
+        with st.spinner("Mapping knowledge connections..."):
+            st.session_state.graph_data = build_graph_data()
+
+    gd = st.session_state.graph_data
+
+    if gd["nodes"]:
+        stats = gd.get("stats", {})
+
+        # Graph and stats side by side
+        graph_col, stats_col = st.columns([3, 1])
+
+        with graph_col:
+            html = render_knowledge_graph_html(gd, height=550)
+            components.html(html, height=570, scrolling=False)
+
+        with stats_col:
+            st.markdown("#### Graph Insights")
+            st.metric("📄 Documents", stats.get("total_documents", 0))
+            st.metric("👤 People", stats.get("total_people", 0))
+            st.metric("🔗 Connections", stats.get("total_edges", 0))
+
+            if stats.get("most_connected_person"):
+                st.markdown(f"**Key Person**")
+                st.markdown(f"🌟 {stats['most_connected_person']} ({stats['most_connected_count']} docs)")
+
+            if stats.get("at_risk_people"):
+                st.markdown("**⚠️ At Risk**")
+                for person in stats["at_risk_people"]:
+                    st.markdown(f"🔴 {person}")
+
+            if stats.get("most_isolated_doc"):
+                st.markdown("**Most Isolated**")
+                st.caption(stats["most_isolated_doc"][:30] + "...")
+
+        if stats.get("at_risk_people"):
+            st.warning(
+                f"**Relationship risk detected:** {', '.join(stats['at_risk_people'])} — "
+                f"documented by too few sources.",
+                icon="⚠️",
+            )
+    else:
+        st.info("No documents in the knowledge base yet.")
 
 # -------------------------------------------------------------------
 # TAB 3: Knowledge Health Dashboard
