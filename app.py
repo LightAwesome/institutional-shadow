@@ -21,9 +21,15 @@ from src.scrubber import has_pii, redact_text
 # ===================================================================
 # Page Config
 # ===================================================================
+# st.set_page_config(
+#     page_title="Institutional Shadow",
+#     page_icon="🏛️",
+#     layout="wide",
+# )
+
 st.set_page_config(
-    page_title="Institutional Shadow",
-    page_icon="🏛️",
+    page_title="Rootstock",
+    page_icon="🌿",
     layout="wide",
 )
 
@@ -125,9 +131,11 @@ if "chains_loaded" not in st.session_state:
 # Sidebar
 # ===================================================================
 with st.sidebar:
-    st.title("🏛️ Institutional Shadow")
-    st.caption("AI-Powered Institutional Memory for BC Nonprofits")
+    st.title("🌿 Rootstock")
+    st.caption("The knowledge that stays when people leave.")
     st.divider()
+
+
 
     persona = st.radio(
         "Response Mode",
@@ -250,9 +258,8 @@ with st.sidebar:
     st.markdown("Serves ~400 families/week")
     st.markdown("🌐 *Responds in any language*")
     st.divider()
-    st.caption("Built for SAP Hackathon 2026")
+    st.caption("Rootstock · SAP Hackathon 2026")
     st.caption("Powered by SAP HANA Cloud Vector Engine")
-
 
 # ===================================================================
 # Active Chain
