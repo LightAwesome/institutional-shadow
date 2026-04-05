@@ -364,3 +364,29 @@ def get_knowledge_stats() -> dict:
             max(dates) if dates else "N/A",
         ),
     }
+
+
+def ingest_connector_docs(docs: list[dict]) -> int:
+    """Ingest documents from any connector into the unified knowledge base.
+    
+    Args:
+        docs: List of {"text": str, "metadata": dict} from any connector
+    Returns:
+        Number of chunks stored
+    """
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
+    )
+    all_chunks = []
+    for doc in docs:
+        if not doc.get("text", "").strip():
+            continue
+        chunks = splitter.create_documents([doc["text"]], metadatas=[doc["metadata"]])
+        all_chunks.extend(chunks)
+
+    if all_chunks:
+        _get_vectorstore().add_documents(all_chunks)
+
+    return len(all_chunks)
