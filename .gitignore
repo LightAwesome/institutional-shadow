@@ -16,6 +16,8 @@ chroma_db/
 
 # Demo cache (regenerate per machine)
 demo_cache.json
+credentials.json
+token.json
 
 # IDE
 .vscode/
